@@ -4,7 +4,7 @@ CFLAGS  = -std=gnu99 -ffreestanding -O2 -Wall -Wextra
 ASFLAGS = -f elf32
 LDFLAGS = -ffreestanding -O2 -nostdlib -lgcc
 
-OBJS = boot/boot.o kernel/kernel.o kernel/gdt.o kernel/gdt_asm.o kernel/idt.o kernel/idt_asm.o drivers/vga.o drivers/keyboard.o drivers/ui.o lib/string.o shell/shell.o
+OBJS = boot/boot.o kernel/kernel.o kernel/gdt.o kernel/gdt_asm.o kernel/idt.o kernel/idt_asm.o drivers/vga.o drivers/keyboard.o drivers/ui.o drivers/mouse.o lib/string.o shell/shell.o
 
 all: myos.iso
 
@@ -35,6 +35,9 @@ drivers/keyboard.o: drivers/keyboard.c
 drivers/ui.o: drivers/ui.c
 	$(CC) -c drivers/ui.c -o drivers/ui.o $(CFLAGS) -I drivers/ -I lib/
 
+drivers/mouse.o: drivers/mouse.c
+	$(CC) -c drivers/mouse.c -o drivers/mouse.o $(CFLAGS) -I drivers/
+
 lib/string.o: lib/string.c
 	$(CC) -c lib/string.c -o lib/string.o $(CFLAGS) -I lib/
 
@@ -49,7 +52,7 @@ myos.iso: myos.bin
 	grub-mkrescue -o myos.iso iso/
 
 run: myos.iso
-	qemu-system-i386 -cdrom myos.iso
+	qemu-system-i386 -cdrom myos.iso -usb -device usb-tablet
 
 clean:
 	rm -f $(OBJS) myos.bin myos.iso

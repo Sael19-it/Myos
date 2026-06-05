@@ -2,6 +2,7 @@
 #include "../drivers/vga.h"
 #include "../drivers/keyboard.h"
 #include "../drivers/ui.h"
+#include "../drivers/mouse.h"
 #include "../lib/string.h"
 
 #define BUFSIZE  256
@@ -138,6 +139,7 @@ static void cmd_help() {
     vga_print("  snake         - mini juego\n");
     vga_print("  color [n]     - cambia color (0-15)\n");
     vga_print("  history       - ver historial\n");
+    vga_print("  mouse         - activar driver de mouse\n");
     vga_print("  reboot        - reinicia el sistema\n");
     vga_print("\n  Flechas: izq/der mueven cursor, arriba/abajo historial\n");
 }
@@ -191,6 +193,13 @@ static void execute(char* line) {
     else if (!strcmp(cmd, "snake"))   cmd_snake();
     else if (!strcmp(cmd, "color"))   cmd_color(args);
     else if (!strcmp(cmd, "history")) cmd_history();
+    else if (!strcmp(cmd, "mouse"))  {
+        vga_set_color(VGA_LIGHT_CYAN, VGA_BLACK);
+        vga_print("  Iniciando driver de mouse...\n");
+        mouse_init();
+        vga_print("  Mouse activo. Mueve el mouse para ver el cursor.\n");
+        vga_set_color(VGA_LIGHT_GREY, VGA_BLACK);
+    }
     else if (!strcmp(cmd, "reboot"))  {
         vga_print("  Reiniciando...\n");
         __asm__ volatile ("outb %0, %1" : : "a"((unsigned char)0xFE), "Nd"((unsigned short)0x64));

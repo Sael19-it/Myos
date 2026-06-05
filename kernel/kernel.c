@@ -3,6 +3,7 @@
 #include "../drivers/vga.h"
 #include "../drivers/keyboard.h"
 #include "../drivers/ui.h"
+#include "../drivers/mouse.h"
 #include "../shell/shell.h"
 
 void kernel_main(void) {

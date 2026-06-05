@@ -5,6 +5,8 @@ static struct idt_entry idt[256];
 static struct idt_ptr   idtp;
 
 extern void idt_flush(uint32_t);
+
+extern void irq12_handler();
 extern void keyboard_irq_handler();
 
 extern void isr0();  extern void isr1();  extern void isr2();
@@ -110,7 +112,7 @@ void idt_init() {
     idt_set_gate(41, (uint32_t)irq9,  0x08, 0x8E);
     idt_set_gate(42, (uint32_t)irq10, 0x08, 0x8E);
     idt_set_gate(43, (uint32_t)irq11, 0x08, 0x8E);
-    idt_set_gate(44, (uint32_t)irq12, 0x08, 0x8E);
+    idt_set_gate(44, (uint32_t)irq12_handler, 0x08, 0x8E);
     idt_set_gate(45, (uint32_t)irq13, 0x08, 0x8E);
     idt_set_gate(46, (uint32_t)irq14, 0x08, 0x8E);
     idt_set_gate(47, (uint32_t)irq15, 0x08, 0x8E);

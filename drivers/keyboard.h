@@ -8,6 +8,7 @@
 #define KEY_RIGHT 0x04
 
 void keyboard_init();
+void keyboard_set_mouse_active(int v);
 char keyboard_getchar();
 
 #endif

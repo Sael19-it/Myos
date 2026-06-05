@@ -126,3 +126,14 @@ irq_common_stub:
     add esp, 8
     sti
     iret
+
+extern mouse_irq_handler
+global irq12_handler
+irq12_handler:
+    pusha
+    call mouse_irq_handler
+    mov al, 0x20
+    out 0xA0, al
+    out 0x20, al
+    popa
+    iret
