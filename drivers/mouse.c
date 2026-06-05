@@ -1,5 +1,4 @@
 #include "mouse.h"
-extern void keyboard_set_mouse_active(int v);
 #include "vga.h"
 #include <stdint.h>
 
@@ -11,14 +10,11 @@ static inline uint8_t inb(uint16_t port) {
     __asm__ volatile ("inb %1, %0" : "=a"(r) : "Nd"(port));
     return r;
 }
-static void io_delay() {
-    for (volatile int i = 0; i < 50000; i++)
-        __asm__ volatile ("nop");
-}
 
-static int mouse_x   = 40;
-static int mouse_y   = 12;
-static int mouse_btn = 0;
+static int mouse_x      = 40;
+static int mouse_y      = 12;
+static int mouse_btn    = 0;
+static int mouse_ready  = 0;
 
 #define MOUSE_MIN_X 0
 #define MOUSE_MAX_X 79
@@ -40,24 +36,36 @@ static void cursor_draw() {
     cursor_drawn_x = mouse_x;
     cursor_drawn_y = mouse_y;
     cursor_saved   = VGA_MEM[cursor_drawn_y * 80 + cursor_drawn_x];
-    uint8_t attr = (cursor_saved >> 8) & 0xFF;
-    uint8_t fg   = attr & 0x0F;
-    uint8_t bg   = (attr >> 4) & 0x0F;
-    uint8_t inv  = (fg << 4) | bg;
-    uint8_t ch   = cursor_saved & 0xFF;
-    if (ch == 0 || ch == ' ') ch = 0xDB;
+    /* Cursor: bloque solido blanco sobre rojo - siempre visible */
+    uint8_t cursor_attr = (0x0F << 4) | 0x04; /* rojo bg, blanco fg */
     VGA_MEM[cursor_drawn_y * 80 + cursor_drawn_x] =
-        (uint16_t)ch | ((uint16_t)inv << 8);
+        (uint16_t)0xDB | ((uint16_t)cursor_attr << 8);
 }
 
 static uint8_t mouse_cycle = 0;
 static uint8_t mouse_packet[3];
 
-/* Recibe el byte ya leido del puerto 0x60 */
+static void process_packet() {
+    mouse_btn = mouse_packet[0] & 0x07;
+    int dx = (int)mouse_packet[1] - ((mouse_packet[0] & 0x10) ? 256 : 0);
+    int dy = (int)mouse_packet[2] - ((mouse_packet[0] & 0x20) ? 256 : 0);
+    dx /= 2; dy /= 2;
+    cursor_erase();
+    mouse_x += dx;
+    mouse_y -= dy;
+    if (mouse_x < MOUSE_MIN_X) mouse_x = MOUSE_MIN_X;
+    if (mouse_x > MOUSE_MAX_X) mouse_x = MOUSE_MAX_X;
+    if (mouse_y < MOUSE_MIN_Y) mouse_y = MOUSE_MIN_Y;
+    if (mouse_y > MOUSE_MAX_Y) mouse_y = MOUSE_MAX_Y;
+    cursor_draw();
+}
+
+/* Llamado desde keyboard_irq_handler cuando detecta dato del mouse */
 void mouse_process_byte(unsigned char data) {
+    if (!mouse_ready) return;
     switch (mouse_cycle) {
         case 0:
-            if (!(data & 0x08)) return;
+            if (!(data & 0x08)) { mouse_cycle = 0; return; }
             mouse_packet[0] = data;
             mouse_cycle = 1;
             break;
@@ -68,35 +76,49 @@ void mouse_process_byte(unsigned char data) {
         case 2:
             mouse_packet[2] = data;
             mouse_cycle = 0;
-            mouse_btn = mouse_packet[0] & 0x07;
-            int dx = (int)mouse_packet[1] - ((mouse_packet[0] & 0x10) ? 256 : 0);
-            int dy = (int)mouse_packet[2] - ((mouse_packet[0] & 0x20) ? 256 : 0);
-            dx /= 3; dy /= 3;
-            cursor_erase();
-            mouse_x += dx;
-            mouse_y -= dy;
-            if (mouse_x < MOUSE_MIN_X) mouse_x = MOUSE_MIN_X;
-            if (mouse_x > MOUSE_MAX_X) mouse_x = MOUSE_MAX_X;
-            if (mouse_y < MOUSE_MIN_Y) mouse_y = MOUSE_MIN_Y;
-            if (mouse_y > MOUSE_MAX_Y) mouse_y = MOUSE_MAX_Y;
-            cursor_draw();
+            process_packet();
             break;
     }
 }
 
-/* Mantener por compatibilidad con idt_asm.asm */
+/* Tambien llamado desde IRQ12 si llega */
 void mouse_irq_handler() {
-    if (inb(0x64) & 0x01)
-        mouse_process_byte(inb(0x60));
+    if (!mouse_ready) { inb(0x60); return; }
+    uint8_t status = inb(0x64);
+    if (status & 0x01) mouse_process_byte(inb(0x60));
 }
 
 void mouse_init() {
-    outb(0x64, 0xA8); io_delay();
-    outb(0x64, 0xD4); io_delay();
-    outb(0x60, 0xF4); io_delay(); io_delay();
-    if (inb(0x64) & 0x01) inb(0x60);
+    /* Paso 1: habilitar puerto auxiliar */
+    outb(0x64, 0xA8);
+    for (volatile int i = 0; i < 100000; i++);
+
+    /* Paso 2: habilitar IRQ12 en el config byte */
+    outb(0x64, 0x20);
+    for (volatile int i = 0; i < 100000; i++);
+    uint8_t cfg = inb(0x60);
+    cfg |=  0x02;
+    cfg &= ~0x20;
+    outb(0x64, 0x60);
+    for (volatile int i = 0; i < 100000; i++);
+    outb(0x60, cfg);
+    for (volatile int i = 0; i < 100000; i++);
+
+    /* Paso 3: enviar F4 al mouse */
+    outb(0x64, 0xD4);
+    for (volatile int i = 0; i < 100000; i++);
+    outb(0x60, 0xF4);
+    for (volatile int i = 0; i < 100000; i++);
+
+    /* Paso 4: drenar buffer */
+    for (int i = 0; i < 8; i++) {
+        for (volatile int j = 0; j < 10000; j++);
+        if (inb(0x64) & 0x01) inb(0x60);
+    }
+
     mouse_cycle = 0;
-    keyboard_set_mouse_active(1);
+    mouse_ready = 1;
+    cursor_draw();
 }
 
 int mouse_get_x()       { return mouse_x; }

@@ -29,40 +29,30 @@ static int  kbuf_head = 0;
 static int  kbuf_tail = 0;
 static int  extended  = 0;
 
-static int mouse_active = 0;  /* 0 = descartar datos del mouse */
-
-void keyboard_set_mouse_active(int v) { mouse_active = v; }
-
 static void kbuf_push(char c) {
     int next = (kbuf_head + 1) % KBUF_SIZE;
-    if (next != kbuf_tail) {
-        kbuf[kbuf_head] = c;
-        kbuf_head = next;
-    }
+    if (next != kbuf_tail) { kbuf[kbuf_head] = c; kbuf_head = next; }
 }
 
 extern void mouse_process_byte(unsigned char data);
 
 void keyboard_irq_handler() {
-    /* Drenar TODO el buffer de una vez para no saturarlo */
-    int limit = 16;
-    while (limit-- > 0) {
+    /* Drenar TODO el buffer PS/2 de una sola vez */
+    for (int i = 0; i < 32; i++) {
         uint8_t status = inb(0x64);
-        if (!(status & 0x01)) break;  /* no hay mas datos */
+        if (!(status & 0x01)) break;
 
         uint8_t data = inb(0x60);
 
         if (status & 0x20) {
             /* dato del mouse */
-            if (mouse_active) mouse_process_byte(data);
-            /* si no esta activo, simplemente descartar */
+            mouse_process_byte(data);
             continue;
         }
 
         /* dato del teclado */
         if (data == 0xE0) { extended = 1; continue; }
         if (data & 0x80)  { extended = 0; continue; }
-
         if (extended) {
             extended = 0;
             if      (data == SC_UP)    kbuf_push(KEY_UP);
@@ -71,17 +61,13 @@ void keyboard_irq_handler() {
             else if (data == SC_RIGHT) kbuf_push(KEY_RIGHT);
             continue;
         }
-
         char c = sc_map[data & 0x7F];
         if (c) kbuf_push(c);
     }
 }
 
 void keyboard_init() {
-    kbuf_head    = 0;
-    kbuf_tail    = 0;
-    extended     = 0;
-    mouse_active = 0;
+    kbuf_head = 0; kbuf_tail = 0; extended = 0;
 }
 
 char keyboard_getchar() {

@@ -52,7 +52,7 @@ myos.iso: myos.bin
 	grub-mkrescue -o myos.iso iso/
 
 run: myos.iso
-	qemu-system-i386 -cdrom myos.iso -usb -device usb-tablet
+	qemu-system-i386 -cdrom myos.iso
 
 clean:
 	rm -f $(OBJS) myos.bin myos.iso
