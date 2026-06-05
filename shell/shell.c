@@ -2,6 +2,7 @@
 #include "../drivers/vga.h"
 #include "../drivers/keyboard.h"
 #include "../drivers/ui.h"
+#include "snake.h"
 #include "../drivers/mouse.h"
 #include "../lib/string.h"
 
@@ -190,7 +191,7 @@ static void execute(char* line) {
     else if (!strcmp(cmd, "echo"))    { vga_set_color(VGA_WHITE,VGA_BLACK); vga_print("  "); vga_print(args); vga_print("\n"); vga_set_color(VGA_LIGHT_GREY,VGA_BLACK); }
     else if (!strcmp(cmd, "calc"))    cmd_calc(args);
     else if (!strcmp(cmd, "files"))   cmd_files();
-    else if (!strcmp(cmd, "snake"))   cmd_snake();
+    else if (!strcmp(cmd, "snake"))   snake_run();
     else if (!strcmp(cmd, "color"))   cmd_color(args);
     else if (!strcmp(cmd, "history")) cmd_history();
     else if (!strcmp(cmd, "mouse"))  {

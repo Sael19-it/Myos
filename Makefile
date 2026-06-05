@@ -4,7 +4,7 @@ CFLAGS  = -std=gnu99 -ffreestanding -O2 -Wall -Wextra
 ASFLAGS = -f elf32
 LDFLAGS = -ffreestanding -O2 -nostdlib -lgcc
 
-OBJS = boot/boot.o kernel/kernel.o kernel/gdt.o kernel/gdt_asm.o kernel/idt.o kernel/idt_asm.o drivers/vga.o drivers/keyboard.o drivers/ui.o drivers/mouse.o lib/string.o shell/shell.o
+OBJS = boot/boot.o kernel/kernel.o kernel/gdt.o kernel/gdt_asm.o kernel/idt.o kernel/idt_asm.o drivers/vga.o drivers/keyboard.o drivers/ui.o drivers/mouse.o drivers/timer.o lib/string.o shell/shell.o shell/snake.o
 
 all: myos.iso
 
@@ -35,6 +35,9 @@ drivers/keyboard.o: drivers/keyboard.c
 drivers/ui.o: drivers/ui.c
 	$(CC) -c drivers/ui.c -o drivers/ui.o $(CFLAGS) -I drivers/ -I lib/
 
+drivers/timer.o: drivers/timer.c
+	$(CC) -c drivers/timer.c -o drivers/timer.o $(CFLAGS) -I drivers/
+
 drivers/mouse.o: drivers/mouse.c
 	$(CC) -c drivers/mouse.c -o drivers/mouse.o $(CFLAGS) -I drivers/
 
@@ -56,3 +59,6 @@ run: myos.iso
 
 clean:
 	rm -f $(OBJS) myos.bin myos.iso
+
+shell/snake.o: shell/snake.c
+	$(CC) -c shell/snake.c -o shell/snake.o $(CFLAGS) -I drivers/ -I lib/ -I shell/

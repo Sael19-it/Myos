@@ -100,3 +100,14 @@ void vga_cursor_enable() {
     outb(0x3D4, 0x0B);
     outb(0x3D5, (inb(0x3D5) & 0xE0) | 15);
 }
+
+void vga_set_cursor(int row, int col) {
+    vga_row = row;
+    vga_col = col;
+    update_cursor();
+}
+
+void vga_put_at(int row, int col, char c, uint8_t color) {
+    uint8_t attr = (VGA_BLACK << 4) | (color & 0x0F);
+    VGA_MEM[row * VGA_WIDTH + col] = make_entry(c, attr);
+}

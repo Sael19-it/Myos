@@ -6,6 +6,8 @@ static struct idt_ptr   idtp;
 
 extern void idt_flush(uint32_t);
 
+extern void timer_irq_handler();
+extern void timer_irq_handler();
 extern void irq12_handler();
 extern void keyboard_irq_handler();
 
@@ -53,10 +55,14 @@ void isr_handler(struct regs* r) {
 }
 
 void irq_handler(struct regs* r) {
+    if (r->int_no == 32) { timer_irq_handler(); }
+    if (r->int_no == 32) {          // <-- AGREGAR ESTO
+        timer_irq_handler();
+    }
     if (r->int_no == 33) {
-	keyboard_irq_handler();
-}
-	if (r->int_no >=  40)
+        keyboard_irq_handler();
+    }
+    if (r->int_no >= 40)
         outb(0xA0, 0x20);
     outb(0x20, 0x20);
 }

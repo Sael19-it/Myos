@@ -24,3 +24,5 @@ void vga_set_color(uint8_t fg, uint8_t bg);
 int vga_get_col();
 
 int vga_get_col();
+void vga_set_cursor(int row, int col);
+void vga_put_at(int row, int col, char c, uint8_t color);
